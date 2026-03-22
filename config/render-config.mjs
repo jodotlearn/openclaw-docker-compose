@@ -1,0 +1,95 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const outDir = process.env.OPENCLAW_CONFIG_DIR || '/home/node/.openclaw';
+const outPath = path.join(outDir, 'openclaw.json');
+
+const bool = (value, fallback = false) => {
+  if (value == null || value === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
+};
+
+const list = (value) => {
+  if (!value) return [];
+  return String(value)
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+};
+
+if (fs.existsSync(outPath)) {
+  console.log(`Config already exists at ${outPath}, skipping bootstrap.`);
+  process.exit(0);
+}
+
+const discordEnabled = bool(process.env.DISCORD_ENABLED, true);
+const discordToken = process.env.DISCORD_TOKEN || '';
+
+if (discordEnabled && !discordToken) {
+  console.error('DISCORD_ENABLED=true but DISCORD_TOKEN is empty');
+  process.exit(1);
+}
+
+const config = {
+  gateway: {
+    controlUi: {
+      enabled: bool(process.env.CONTROL_UI_ENABLED, true),
+    },
+  },
+  channels: {
+    discord: {
+      enabled: discordEnabled,
+      token: discordToken,
+      groupPolicy: process.env.DISCORD_GROUP_POLICY || 'allowlist',
+      dmPolicy: process.env.DISCORD_DM_POLICY || 'pairing',
+      configWrites: bool(process.env.DISCORD_CONFIG_WRITES, true),
+    },
+  },
+};
+
+const controlUiBasePath = process.env.CONTROL_UI_BASE_PATH || '';
+if (controlUiBasePath) {
+  config.gateway.controlUi.basePath = controlUiBasePath;
+}
+
+const allowedOrigins = list(process.env.CONTROL_UI_ALLOWED_ORIGINS);
+if (allowedOrigins.length) {
+  config.gateway.controlUi.allowedOrigins = allowedOrigins;
+}
+
+const defaultTo = process.env.DISCORD_DEFAULT_TO || '';
+if (defaultTo) {
+  config.channels.discord.defaultTo = defaultTo;
+}
+
+const allowFrom = list(process.env.DISCORD_ALLOW_FROM);
+if (allowFrom.length) {
+  config.channels.discord.allowFrom = allowFrom;
+}
+
+const guildId = process.env.DISCORD_GUILD_ID || '';
+const channelId = process.env.DISCORD_CHANNEL_ID || '';
+if (guildId) {
+  config.channels.discord.guilds = {
+    [guildId]: {
+      ...(process.env.DISCORD_GUILD_SLUG ? { slug: process.env.DISCORD_GUILD_SLUG } : {}),
+      requireMention: bool(process.env.DISCORD_GUILD_REQUIRE_MENTION, true),
+      ignoreOtherMentions: bool(process.env.DISCORD_GUILD_IGNORE_OTHER_MENTIONS, false),
+    },
+  };
+
+  if (channelId) {
+    config.channels.discord.guilds[guildId].channels = {
+      [channelId]: {
+        enabled: bool(process.env.DISCORD_CHANNEL_ENABLED, true),
+        allow: bool(process.env.DISCORD_CHANNEL_ALLOW, true),
+        requireMention: bool(process.env.DISCORD_CHANNEL_REQUIRE_MENTION, true),
+        ignoreOtherMentions: bool(process.env.DISCORD_CHANNEL_IGNORE_OTHER_MENTIONS, false),
+      },
+    };
+  }
+}
+
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(outPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
+console.log(`Wrote ${outPath}`);

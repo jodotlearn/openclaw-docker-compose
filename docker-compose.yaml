@@ -1,0 +1,44 @@
+services:
+  openclaw:
+    image: ${OPENCLAW_IMAGE}
+    container_name: openclaw
+    restart: unless-stopped
+
+    command:
+      - sh
+      - -lc
+      - |
+        node /bootstrap-config/render-config.mjs && \
+        exec node dist/index.js gateway --bind "${OPENCLAW_GATEWAY_BIND}" --port 18789 --allow-unconfigured
+
+    ports:
+      - "${OPENCLAW_PORT}:18789"
+
+    environment:
+      TZ: ${TZ}
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_WORKSPACE: /home/node/projects
+      DISCORD_ENABLED: ${DISCORD_ENABLED}
+      DISCORD_TOKEN: ${DISCORD_TOKEN}
+      DISCORD_GROUP_POLICY: ${DISCORD_GROUP_POLICY}
+      DISCORD_DM_POLICY: ${DISCORD_DM_POLICY}
+      DISCORD_CONFIG_WRITES: ${DISCORD_CONFIG_WRITES}
+      DISCORD_DEFAULT_TO: ${DISCORD_DEFAULT_TO}
+      DISCORD_ALLOW_FROM: ${DISCORD_ALLOW_FROM}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID}
+      DISCORD_GUILD_SLUG: ${DISCORD_GUILD_SLUG}
+      DISCORD_GUILD_REQUIRE_MENTION: ${DISCORD_GUILD_REQUIRE_MENTION}
+      DISCORD_GUILD_IGNORE_OTHER_MENTIONS: ${DISCORD_GUILD_IGNORE_OTHER_MENTIONS}
+      DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID}
+      DISCORD_CHANNEL_ENABLED: ${DISCORD_CHANNEL_ENABLED}
+      DISCORD_CHANNEL_ALLOW: ${DISCORD_CHANNEL_ALLOW}
+      DISCORD_CHANNEL_REQUIRE_MENTION: ${DISCORD_CHANNEL_REQUIRE_MENTION}
+      DISCORD_CHANNEL_IGNORE_OTHER_MENTIONS: ${DISCORD_CHANNEL_IGNORE_OTHER_MENTIONS}
+      CONTROL_UI_ENABLED: ${CONTROL_UI_ENABLED}
+      CONTROL_UI_BASE_PATH: ${CONTROL_UI_BASE_PATH}
+      CONTROL_UI_ALLOWED_ORIGINS: ${CONTROL_UI_ALLOWED_ORIGINS}
+
+    volumes:
+      - ./config:/bootstrap-config:ro
+      - ${OPENCLAW_CONFIG_PATH}:/home/node/.openclaw
+      - ${OPENCLAW_PROJECT_PATH}:/home/node/projects
