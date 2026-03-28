@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const outDir = process.env.OPENCLAW_CONFIG_DIR || '/home/node/.openclaw';
 const outPath = path.join(outDir, 'openclaw.json');
+const configStrategy = (process.env.OPENCLAW_CONFIG_STRATEGY || 'always').toLowerCase();
 
 const bool = (value, fallback = false) => {
   if (value == null || value === '') return fallback;
@@ -17,8 +18,13 @@ const list = (value) => {
     .filter(Boolean);
 };
 
-if (fs.existsSync(outPath)) {
-  console.log(`Config already exists at ${outPath}, skipping bootstrap.`);
+if (!['always', 'once'].includes(configStrategy)) {
+  console.error(`Invalid OPENCLAW_CONFIG_STRATEGY: ${configStrategy}. Use 'always' or 'once'.`);
+  process.exit(1);
+}
+
+if (configStrategy === 'once' && fs.existsSync(outPath)) {
+  console.log(`Config already exists at ${outPath}, skipping bootstrap because OPENCLAW_CONFIG_STRATEGY=once.`);
   process.exit(0);
 }
 
@@ -92,4 +98,4 @@ if (guildId) {
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(config, null, 2) + '\n', 'utf8');
-console.log(`Wrote ${outPath}`);
+console.log(`Wrote ${outPath} (strategy=${configStrategy})`);
