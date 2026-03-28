@@ -63,6 +63,42 @@ if (allowedOrigins.length) {
   config.gateway.controlUi.allowedOrigins = allowedOrigins;
 }
 
+const ollamaEnabled = bool(process.env.OLLAMA_ENABLED, false);
+if (ollamaEnabled) {
+  config.models = config.models || {};
+  config.models.providers = config.models.providers || {};
+
+  const defaultOllamaModelId = (process.env.OPENCLAW_DEFAULT_MODEL || 'ollama/minimax-m2.5:cloud')
+    .replace(/^ollama\//, '');
+
+  config.models.providers.ollama = {
+    api: 'ollama',
+    baseUrl: process.env.OLLAMA_BASE_URL || 'http://ollama:11434',
+    apiKey: process.env.OLLAMA_API_KEY || 'ollama-local',
+    models: [
+      {
+        id: defaultOllamaModelId,
+        name: 'MiniMax M2.5 Cloud',
+        reasoning: true,
+        input: ['text'],
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        contextWindow: 200000,
+        maxTokens: 8192,
+      },
+    ],
+  };
+}
+
+const defaultModel = process.env.OPENCLAW_DEFAULT_MODEL || '';
+if (defaultModel) {
+  config.agents = config.agents || {};
+  config.agents.defaults = config.agents.defaults || {};
+  config.agents.defaults.model = {
+    ...(config.agents.defaults.model || {}),
+    primary: defaultModel,
+  };
+}
+
 const defaultTo = process.env.DISCORD_DEFAULT_TO || '';
 if (defaultTo) {
   config.channels.discord.defaultTo = defaultTo;

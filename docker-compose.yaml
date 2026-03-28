@@ -1,7 +1,18 @@
 services:
-  openclaw:
+  ollama:
+    image: ${OLLAMA_IMAGE}
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "${OLLAMA_PORT}:11434"
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ${OLLAMA_DATA_PATH}:/root/.ollama
+
+  openclaw-new:
     image: ${OPENCLAW_IMAGE}
-    container_name: openclaw
+    container_name: openclaw-new
     restart: unless-stopped
 
     command:
@@ -10,6 +21,9 @@ services:
       - |
         node /bootstrap-config/render-config.mjs && \
         exec node dist/index.js gateway --bind "${OPENCLAW_GATEWAY_BIND}" --port 18789 --allow-unconfigured
+
+    depends_on:
+      - ollama
 
     ports:
       - "${OPENCLAW_PORT}:18789"
@@ -38,6 +52,10 @@ services:
       CONTROL_UI_ENABLED: ${CONTROL_UI_ENABLED}
       CONTROL_UI_BASE_PATH: ${CONTROL_UI_BASE_PATH}
       CONTROL_UI_ALLOWED_ORIGINS: ${CONTROL_UI_ALLOWED_ORIGINS}
+      OLLAMA_ENABLED: ${OLLAMA_ENABLED}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY}
+      OPENCLAW_DEFAULT_MODEL: ${OPENCLAW_DEFAULT_MODEL}
 
     volumes:
       - ./config:/bootstrap-config:ro
